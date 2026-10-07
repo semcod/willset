@@ -1,0 +1,9 @@
+2026-10-07T17:02:51.432094+00:00 ObservationError: Target branch observation missing; do not guess main
+Traceback (most recent call last):
+  File "/home/tom/github/semcod/willset/.governance/work_start_check.py", line 567, in main
+    payload = inspect(args.root, args.workstream, args.path, args.ticket, args.storage,
+                      args.observe_publication, args.expect_dirty_digest)
+  File "/home/tom/github/semcod/willset/.governance/work_start_check.py", line 329, in inspect
+    raise ObservationError("Target branch observation missing; do not guess main")
+ObservationError: Target branch observation missing; do not guess main
+
