@@ -62,7 +62,8 @@ then use the operating system's normal authorization to invoke the CLI.
 Supported types: `boolean`, `integer`, `number`, `string`, `object`, `array`, `null`,
 `secret-ref`. Secret options must be declared as `secret-ref` and store a
 `urn:secret:...` reference; this runtime never resolves or reads the referenced secret.
-Definitions are immutable. A type change requires a new key or an explicit future
+Registering an identical definition again succeeds without duplicating its audit,
+so installers can be safely rerun. Definitions are immutable. A type change requires a new key or an explicit future
 schema migration. Values are addressed by `(target URN, option key)`. Targets are
 independent, with declared defaults; there is no implicit inheritance or precedence.
 

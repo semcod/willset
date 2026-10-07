@@ -88,6 +88,13 @@ class Store:
         if kind not in {"boolean", "integer", "number", "string", "object", "array", "null", "secret-ref"}:
             raise ContractError("WSET-TYPE: unsupported type")
         with self.connection:
+            self.connection.execute("BEGIN IMMEDIATE")
+            existing = self.connection.execute("SELECT * FROM definitions WHERE key=?",(key,)).fetchone()
+            if existing is not None:
+                self.validate_value(key,encode(default))
+                if existing['kind'] != kind or json.loads(existing['default_json']) != default or existing['description'] != description:
+                    raise ContractError("WSET-OPTION: definition is immutable; register a new key for changes")
+                return {"key":key,"type":kind,"default":default,"description":description}
             self.connection.execute("INSERT INTO definitions VALUES(?,?,?,?)", (key,kind,encode(default),description))
             self.validate_value(key, encode(default))
             self.connection.execute("INSERT INTO audit VALUES(NULL,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?,?,?,?,?,0)",
@@ -132,7 +139,7 @@ class Store:
             if action in (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_RECURSIVE):
                 return sqlite3.SQLITE_OK
             if action == sqlite3.SQLITE_FUNCTION:
-                return sqlite3.SQLITE_DENY if column in {"load_extension", "readfile", "writefile"} else sqlite3.SQLITE_OK
+                return sqlite3.SQLITE_DENY if (column or "").lower() in {"load_extension", "readfile", "writefile"} else sqlite3.SQLITE_OK
             if action == sqlite3.SQLITE_TRANSACTION:
                 return sqlite3.SQLITE_OK
             if write and action in (sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE):

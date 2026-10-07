@@ -162,3 +162,12 @@ def test_taskand_process_exit_contract(store):
 def test_extension_catalog_has_no_fixed_option_limit(store):
     for n in range(128):store.define(f'plugin.extra_{n}','object',{'enabled':True})
     assert len(store.sql('SELECT key FROM definitions'))==129
+
+
+def test_installer_can_register_same_definition_repeatedly(store):
+    first=store.sql('SELECT * FROM audit')
+    store.define('chrome.restore_tabs','boolean',True)
+    assert store.sql('SELECT * FROM audit')==first
+    with pytest.raises(ValueError):store.define('chrome.restore_tabs','boolean',1)
+    with pytest.raises(ValueError):store.define('chrome.restore_tabs','boolean',False)
+    assert store.get(TARGET,'chrome.restore_tabs')['value'] is True
