@@ -1,0 +1,11 @@
+schema: urn:willapx:manifest:v1
+name: willset
+title: Willset settings registry
+version: 0.1.0
+type: cli
+entrypoint: launch.sh
+resources:
+  - "${WILLSET_DB}"
+permissions:
+  - fs:read
+  - fs:write

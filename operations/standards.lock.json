@@ -1,0 +1,32 @@
+{
+  "schema": "willset.standard-pins/v1",
+  "adoption": "Contract profiles; complete Taskand capsule qualification and signed receipts remain follow-up",
+  "standards": {
+    "wellmanifest/nl-uri-dsl-llm": {
+      "revision": "2de9cab701466f4928f93e20269057aed7d6a237",
+      "artifacts": {
+        "schemas/process-uri.schema.json": "a18c2f779dfebc9d993ea0e4f011eed62cc33dc4a7d6aeb8cd27d87928e03835"
+      }
+    },
+    "wellmanifest/apx": {
+      "revision": "fd5cee06b337b0c862cc9ba1e5ff774a0fcdd9c4",
+      "artifacts": {
+        "schemas/apx-manifest.schema.json": "65e912a4b5fc048f233fc6590a8484019bdb46e728c6e3217fc1a57abf5455f7"
+      }
+    },
+    "wellmanifest/dockuri": {
+      "revision": "c4e7c3ee29b0b1aaac4f3612a64a46fd257599b0",
+      "artifacts": {
+        "schemas/dockuri-manifest.schema.json": "526b6b58e9fff8d23f2bab860b6017e77a014b1edf7cab5c0e2b6c999e9b4f7e"
+      }
+    },
+    "wellmanifest/taskand": {
+      "revision": "73b381498c77e75d1d5930c3b1d92e077b04a7fe",
+      "artifacts": {
+        "schemas/envelope.v1.json": "2fcabeb92b8dc3b61e585d80f7e302bfbff55b939c41d6fe7734c071ddc03205",
+        "schemas/capsule.v1.json": "a2126042451d2c3e42c5e55e58e1c52060e228c95b53a39cccd6e99edd623881",
+        "policy.json": "e5f8cdf0f148efca42b09e1d4e3fcd813710fb5425b711fbe75efb23b5b512dc"
+      }
+    }
+  }
+}

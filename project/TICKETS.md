@@ -6,4 +6,5 @@
 <!-- AUTO:TICKET_INDEX:START -->
 | Ticket ID | Spec | Preprompt | Human input | Agent plans | Agent logs | Changelog |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **ticket-002** | [`README.md`](./ticket-002/README.md) | - | - | - | - | - |
 <!-- AUTO:TICKET_INDEX:END -->

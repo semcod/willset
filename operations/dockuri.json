@@ -1,0 +1,27 @@
+{
+  "$schema": "https://wellmanifest.org/schemas/dockuri-manifest.schema.json",
+  "app": "willset",
+  "version": "0.1.0",
+  "transport": {
+    "type": "stdio",
+    "auto_spawn": false,
+    "fallback": "none"
+  },
+  "procedures": {
+    "system.ping": {
+      "effect": "pure"
+    },
+    "willset.get": {
+      "effect": "pure"
+    },
+    "willset.set": {
+      "effect": "mutating"
+    },
+    "willset.define": {
+      "effect": "mutating"
+    }
+  },
+  "shm": {
+    "enabled": false
+  }
+}

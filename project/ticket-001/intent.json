@@ -1,0 +1,110 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-001",
+  "summary": "Extensible typed SQLite option registry; local OS administrator/owner authorization, revision guarded writes and SQL view triggers, audit, CLI/URI/NDJSON, deterministic voice-text and willman adapter. No arbitrary host commands or unauthenticated remote admin.",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-001/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/**",
+    "operations/**",
+    "pyproject.toml"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "placement": {
+    "home": "semcod",
+    "shape": "runtime_service",
+    "runtimeOwner": "semcod",
+    "adopt": [
+      "wellmanifest/new-project",
+      "wellmanifest/nl-uri-dsl-llm",
+      "wellmanifest/taskand",
+      "wellmanifest/apx",
+      "wellmanifest/dockuri"
+    ]
+  },
+  "delivery": {
+    "acceptedBaseSha": "e47786c4c094136cc1f3ffb95d140aad628a389f",
+    "targetBranch": "main",
+    "outcome": "Installable willset registry with tested typed SQL/CLI/URI mutations and admin trust boundary; protected publication when profile/bootstrap available.",
+    "nonGoals": [
+      "Arbitrary root command execution",
+      "Editing other owner repositories or production profiles",
+      "Full OS/cloud setting adapters or speech recognition engines in this first slice",
+      "Governance ticket-002 is a local prerequisite commit, not falsely reported as merged"
+    ],
+    "complexity": "L",
+    "estimatedMinutes": 110,
+    "budgets": {
+      "maxImplementationFiles": 15,
+      "maxAffectedComponents": 4,
+      "maxPublicInterfaceChanges": 3,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "SQLite is configuration SSOT; authenticated process identity is separate from transport content; SQL writes use validated view triggers with CAS and audit; native CLI plus NDJSON and URI adapters.",
+      "components": [
+        {
+          "name": "settings runtime",
+          "paths": [
+            "operations/**",
+            "pyproject.toml"
+          ]
+        },
+        {
+          "name": "documentation",
+          "paths": [
+            "docs/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "willset CLI",
+        "URI/NDJSON dispatch",
+        "settings SQL view"
+      ],
+      "dataChanges": [
+        "Versioned settings definitions, values and audit SQLite schema"
+      ],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Uninstall isolated runtime; retain database and exports. Production settings are not applied by registry."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest operations/tests"
+        ],
+        "evidence": "SQL CAS/type rollback/audit and admin isolation; CLI/URI/NDJSON parity."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "Build/install wheel, execute documented installation example",
+          "Pinned manifest schema checks",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Working installed CLI, standards profiles and scoped governance PASS."
+      }
+    ]
+  }
+}
