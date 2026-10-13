@@ -296,7 +296,7 @@ def adapter_error(
             return f"external ticket source does not contain {ticket}: {source}"
         if observed.lower() in {"done", "cancelled", "canceled", "closed"}:
             return f"external ticket {ticket} is terminal in {source}"
-    if raw_path in adapter["allowedPaths"] or raw_path in adapter["forbiddenPaths"]:
+    if _matches(raw_path, adapter["allowedPaths"]) or _matches(raw_path, adapter["forbiddenPaths"]):
         return "external ticket adapter cannot own itself"
     return None
 
@@ -311,7 +311,34 @@ def policy_requires_reference(manifest: dict[str, Any]) -> bool:
 
 def _matches(path: str, patterns: list[str]) -> bool:
     from fnmatch import fnmatchcase
-    return any(fnmatchcase(path, pattern) for pattern in patterns)
+    path_parts = path.replace("\\", "/").strip("/").split("/")
+
+    def match_pattern(pattern: str) -> bool:
+        pattern_parts = pattern.replace("\\", "/").strip("/").split("/")
+        memo: dict[tuple[int, int], bool] = {}
+
+        def visit(path_index: int, pattern_index: int) -> bool:
+            key = (path_index, pattern_index)
+            if key in memo:
+                return memo[key]
+            if pattern_index == len(pattern_parts):
+                result = path_index == len(path_parts)
+            elif pattern_parts[pattern_index] == "**":
+                result = visit(path_index, pattern_index + 1) or (
+                    path_index < len(path_parts) and visit(path_index + 1, pattern_index)
+                )
+            else:
+                result = (
+                    path_index < len(path_parts)
+                    and fnmatchcase(path_parts[path_index], pattern_parts[pattern_index])
+                    and visit(path_index + 1, pattern_index + 1)
+                )
+            memo[key] = result
+            return result
+
+        return visit(0, 0)
+
+    return any(match_pattern(pattern) for pattern in patterns)
 
 
 def check_staged(root: Path) -> tuple[bool, str]:
