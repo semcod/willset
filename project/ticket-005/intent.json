@@ -1,0 +1,110 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-005",
+  "summary": "Upgrade new-project governance adoption to 0.20.97",
+  "workstream": "governance",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-005/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    ".githooks/**",
+    ".github/workflows/new-project-governance.yml",
+    ".gitignore",
+    ".governance/**",
+    "AGENTS.md",
+    "project/new-ticket.sh",
+    "scripts/install-agent-hosts.sh",
+    "scripts/runtime.sh",
+    "wellmanifest_governance.py",
+    "worktree-guard.yaml",
+    "pyproject.toml"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8a5ab39dc7f92546c7dc7b93698c51edd456c17d",
+    "targetBranch": "main",
+    "outcome": "willset's managed governance adoption is upgraded from new-project 0.20.45 to 0.20.97 with the pinned updater, so the governance CI no longer fails the strict standard-pack audit that 0.20.45 ran regardless of audit mode, and product PRs can pass required checks.",
+    "nonGoals": [
+      "Hand-edit managed files or hashes",
+      "Change willset settings code, tests or docs",
+      "Change required check names or repository settings"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Run create_adoption_lock.py --upgrade from a clone of wellmanifest/new-project at c6587635bafb054241fd71fd22793af47acae83b (0.20.97, the revision adopted by wellmanifest/data-plane); --check then reports up-to-date. Regenerate the pyproject.toml [tool.wellmanifest] declaration from the new lock, as GOV-PACKAGING-002 requires.",
+      "components": [
+        {
+          "name": "managed-governance",
+          "paths": [
+            ".governance/**",
+            ".githooks/**",
+            ".github/workflows/new-project-governance.yml",
+            ".gitignore",
+            "AGENTS.md",
+            "project/new-ticket.sh",
+            "scripts/install-agent-hosts.sh",
+            "scripts/runtime.sh",
+            "wellmanifest_governance.py",
+            "worktree-guard.yaml"
+          ]
+        },
+        {
+          "name": "package-declaration",
+          "paths": [
+            "pyproject.toml"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Close the PR; after publication downgrade only through the pinned updater in a new governance ticket."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 <new-project@c6587635>/scripts/create_adoption_lock.py --target-root . --source-revision c6587635bafb054241fd71fd22793af47acae83b --check"
+        ],
+        "evidence": ".governance/manifest.lock.json"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-005/README.md"
+      }
+    ],
+    "standardAdoption": {
+      "sourceRepository": "wellmanifest/new-project",
+      "fromRevision": "b2d596c01cec0c7fda934cc639ba2335971eccfe",
+      "toRevision": "c6587635bafb054241fd71fd22793af47acae83b"
+    }
+  }
+}
