@@ -23,8 +23,8 @@ packages = ["willset"]
 willset = ["schema.sql"]
 
 [tool.wellmanifest]
-standard = "0.20.45"
-revision = "b2d596c01cec0c7fda934cc639ba2335971eccfe"
+standard = "0.20.97"
+revision = "c6587635bafb054241fd71fd22793af47acae83b"
 gate = "project/governance-check.sh"
 
 [tool.pytest.ini_options]
