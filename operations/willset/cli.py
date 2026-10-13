@@ -21,6 +21,7 @@ def main(argv=None):
     p=sub.add_parser("set");p.add_argument("target");p.add_argument("key");p.add_argument("value",type=json.loads);p.add_argument("--expect",type=int,required=True)
     p=sub.add_parser("sql");p.add_argument("statement");p.add_argument("--params",type=json.loads,default=[]);p.add_argument("--write",action="store_true")
     sub.add_parser("list");sub.add_parser("history")
+    sub.add_parser("verify",help="Check the audit hash chain and replay history against stored values; exit 1 on failure")
     p=sub.add_parser("invoke");p.add_argument("uri")
     p=sub.add_parser("compile");p.add_argument("text")
     sub.add_parser("worker")
@@ -31,7 +32,7 @@ def main(argv=None):
     try:
         if args.command=="compile":
             print(compile_text(args.text));return 0
-        readonly=args.command in {"get","list","history"} or (args.command=="sql" and not args.write)
+        readonly=args.command in {"get","list","history","verify"} or (args.command=="sql" and not args.write)
         store=Store(args.db,create=args.command=="init",readonly=readonly)
         if args.command=="init":result={"initialized":str(args.db)}
         elif args.command=="define":result=store.define(args.key,args.kind,args.default,args.description)
@@ -40,6 +41,8 @@ def main(argv=None):
         elif args.command=="sql":result=store.sql(args.statement,args.params,write=args.write)
         elif args.command=="list":result=store.sql("SELECT * FROM definitions ORDER BY key")
         elif args.command=="history":result=store.sql("SELECT * FROM audit ORDER BY sequence")
+        elif args.command=="verify":
+            result=store.verify();print(encode(result));return 0 if result["ok"] else 1
         elif args.command=="invoke":result=invoke(store,args.uri)
         elif args.command=="task":
             raw=sys.stdin.read(65537)

@@ -1,4 +1,5 @@
 """One SQLite authority boundary for all settings transports."""
+import hashlib
 import json
 import math
 import os
@@ -15,6 +16,24 @@ class ContractError(ValueError):
 
 def encode(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
+GENESIS = bytes(32)
+REGISTRY = "urn:willset:registry:definitions"
+DEFINITION_AUDIT = """INSERT INTO audit(at,uid,target,key,old_json,new_json,revision,event_hash)
+ SELECT at,actor_uid(),?1,?2,NULL,?3,0,audit_hash(previous,at,actor_uid(),?1,?2,NULL,?3,0)
+ FROM (SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now') AS at,(SELECT event_hash FROM audit ORDER BY sequence DESC LIMIT 1) AS previous)"""
+
+
+_canonical = json.JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode
+
+
+def audit_hash(previous, at, uid, target, key, old_json, new_json, revision):
+    """Link of the audit hash chain: sha256 of the compact JSON array
+    [previousHash hex, at, uid, target, key, old_json, new_json, revision].
+    The previous link fixes the order, so the sequence number is not hashed."""
+    return hashlib.sha256(_canonical([(previous or GENESIS).hex(), at, uid, target, key,
+                                      old_json, new_json, revision]).encode()).digest()
 
 
 def target_ok(target):
@@ -52,11 +71,36 @@ class Store:
         self.connection.create_function("require_admin", 0, self.require_admin)
         self.connection.create_function("validate_value", 2, self.validate_value)
         self.connection.create_function("validate_target", 1, target_ok)
+        self.connection.create_function("audit_hash", 8, audit_hash, deterministic=True)
         if create:
             self.connection.executescript(Path(__file__).with_name("schema.sql").read_text())
-        if self.connection.execute("PRAGMA user_version").fetchone()[0] != 1:
+        version = self.connection.execute("PRAGMA user_version").fetchone()[0]
+        if version == 1 and not readonly:
+            self.migrate_chain()
+        elif version not in (1, 2):
             self.close()
             raise ContractError("WSET-SCHEMA: unsupported database version")
+
+    def migrate_chain(self):
+        """Schema 1 -> 2: hash-chain the existing audit history, then make it append-only."""
+        self.require_admin()
+        add_column, rest = Path(__file__).with_name("chain.sql").read_text().split("-- willset:backfill", 1)
+        statements, pending = [], ""
+        for line in rest.splitlines(keepends=True)[1:]:
+            pending += line
+            if sqlite3.complete_statement(pending):
+                statements.append(pending); pending = ""
+        with self.connection:
+            self.connection.execute("BEGIN IMMEDIATE")
+            if self.connection.execute("PRAGMA user_version").fetchone()[0] != 1:
+                return  # another process migrated first
+            self.connection.execute(add_column)
+            previous = None
+            for row in self.connection.execute("SELECT * FROM audit ORDER BY sequence").fetchall():
+                previous = audit_hash(previous, *tuple(row)[1:8])
+                self.connection.execute("UPDATE audit SET event_hash=? WHERE sequence=?", (previous, row[0]))
+            for statement in statements:
+                self.connection.execute(statement)
 
     def close(self):
         self.connection.close()
@@ -97,8 +141,7 @@ class Store:
                 return {"key":key,"type":kind,"default":default,"description":description}
             self.connection.execute("INSERT INTO definitions VALUES(?,?,?,?)", (key,kind,encode(default),description))
             self.validate_value(key, encode(default))
-            self.connection.execute("INSERT INTO audit VALUES(NULL,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?,?,?,?,?,0)",
-                                    (self.uid,"urn:willset:registry:definitions",key,None,
+            self.connection.execute(DEFINITION_AUDIT,(REGISTRY,key,
                                      encode({"type":kind,"default":default,"description":description})))
         return {"key":key,"type":kind,"default":default,"description":description}
 
@@ -153,3 +196,37 @@ class Store:
                 return [dict(row) for row in cursor.fetchall()] if cursor.description else {"ok":True}
         finally:
             self.connection.set_authorizer(None)
+
+    def verify(self):
+        """Recompute the audit hash chain and replay it against definitions and stored values."""
+        problems = []
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] < 2:
+            return {"ok": False, "records": 0, "head": None,
+                    "problems": ["WSET-AUDIT-CHAIN: schema 1 has no audit chain; open the database writable once to migrate"]}
+        previous, records, latest, defined = None, 0, {}, {}
+        for row in self.connection.execute("SELECT * FROM audit ORDER BY sequence"):
+            records += 1
+            sequence, target, key, old_json, new_json, revision, link = (row["sequence"], row["target"], row["key"],
+                                                                         row["old_json"], row["new_json"], row["revision"], row["event_hash"])
+            if link is None:
+                problems.append(f"WSET-AUDIT-CHAIN: sequence {sequence} has no chain link")
+            elif link != audit_hash(previous, *tuple(row)[1:8]):
+                problems.append(f"WSET-AUDIT-CHAIN: sequence {sequence} does not match its hash")
+            previous = link if link is not None else previous
+            if target == REGISTRY:
+                defined[key] = json.loads(new_json)
+                continue
+            before = latest.get((target, key))
+            if revision != (before[1] + 1 if before else 1) or old_json != (before[0] if before else None):
+                problems.append(f"WSET-AUDIT-REPLAY: sequence {sequence} does not follow revision {before[1] if before else 0} of {target} {key}")
+            latest[(target, key)] = (new_json, revision)
+        for row in self.connection.execute("SELECT * FROM definitions"):
+            expected = {"type": row["kind"], "default": json.loads(row["default_json"]), "description": row["description"]}
+            if defined.pop(row["key"], None) != expected:
+                problems.append(f"WSET-AUDIT-REPLAY: definition {row['key']} differs from its audit record")
+        problems += [f"WSET-AUDIT-REPLAY: audited definition {key} is missing" for key in defined]
+        for row in self.connection.execute("SELECT * FROM stored_values"):
+            if latest.pop((row["target"], row["key"]), None) != (row["value_json"], row["revision"]):
+                problems.append(f"WSET-AUDIT-REPLAY: value {row['target']} {row['key']} differs from its history")
+        problems += [f"WSET-AUDIT-REPLAY: audited value {target} {key} is missing" for target, key in latest]
+        return {"ok": not problems, "records": records, "head": previous.hex() if previous else None, "problems": problems[:100]}

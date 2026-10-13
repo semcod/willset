@@ -1,5 +1,5 @@
 ---
-{"schema":"wellmanifest.docs/document/v1","id":"willset-settings-runtime","kind":"information","version":"1.0.0","status":"implemented","owner":"semcod/willset","repositories":["semcod/willset"],"source_revision":"e47786c4c094136cc1f3ffb95d140aad628a389f","created_at":"2026-10-07","updated_at":"2026-10-07","review_after":"2026-11-07","evidence":["operations/tests/test_settings.py","operations/standards.lock.json","project/ticket-001/intent.json"]}
+{"schema":"wellmanifest.docs/document/v1","id":"willset-settings-runtime","kind":"information","version":"1.1.0","status":"implemented","owner":"semcod/willset","repositories":["semcod/willset"],"source_revision":"e47786c4c094136cc1f3ffb95d140aad628a389f","created_at":"2026-10-07","updated_at":"2026-10-13","review_after":"2026-11-07","evidence":["operations/tests/test_settings.py","operations/tests/test_audit_chain.py","operations/benchmarks/integrity.py","operations/standards.lock.json","project/ticket-001/intent.json"]}
 ---
 
 # Willset: extensible SQLite settings
@@ -50,6 +50,7 @@ export WILLSET_DB="$HOME/.local/share/willset/settings.sqlite"
 "$WILLSET" get urn:willset:system:nvidia chrome.restore_tabs
 "$WILLSET" set urn:willset:system:nvidia chrome.restore_tabs false --expect 0
 "$WILLSET" history
+"$WILLSET" verify
 ```
 
 `init` refuses to overwrite an existing database. The database is private (0600).
@@ -86,8 +87,34 @@ The writable `settings` view validates types and revisions with triggers, updati
 the value and audit together. Query SQL cannot mutate. Write SQL cannot alter schema,
 attach databases, load extensions, or update definitions/internal values/audit directly.
 Use `define` to register options. A multirow update with any stale revision rolls back
-all its changes. Direct file access by its OS owner/root is outside this API boundary:
-the audit is a transaction history, not a signed or tamper-proof protected receipt.
+all its changes. Direct file access by its OS owner/root is outside this API boundary;
+the audit integrity section below says what such access can and cannot hide.
+
+## Audit integrity
+
+Schema 2 applies the wellmanifest/data-plane audit pattern to willset:
+
+- **Hash chain:** every audit record carries `event_hash`, the `sha256` of the
+  compact JSON array `[previous hash hex, at, uid, target, key, old_json,
+  new_json, revision]`, with 32 zero bytes before the first record. The
+  previous hash fixes the order. `define`, the `settings` view triggers (used by
+  CLI, URI, IPC and `sql --write`) compute the link in the same statement that
+  inserts the record, so a write touches no extra page.
+- **Append-only history:** triggers reject `UPDATE` and `DELETE` on `audit` and
+  any insert without a link, including from connections that bypass willset's
+  SQL authorizer.
+- **Verification:** `verify` (or `Store.verify()`) recomputes the chain, replays
+  the history and checks that `definitions` and `stored_values` match it.
+  Revisions must follow each other and `old_json` must equal the previous value.
+  It prints the problems and the chain head and exits 1 on any problem.
+- **Migration:** opening a schema 1 database writable once chains its existing
+  history in one transaction and moves it to schema 2. Read-only commands still
+  open schema 1, and `verify` reports that the chain is missing.
+
+The chain makes rewriting history evident; it is not a signature. An OS owner or
+root can drop the triggers and recompute every link, or cut records from the end.
+Keep the `head` printed by `verify` outside the database (for example in an
+operations log) to detect those rewrites.
 
 ## Installation, plugin and cloud configuration examples
 
