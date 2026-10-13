@@ -1,0 +1,108 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-004",
+  "summary": "Data-plane pilot: hash-chained append-only audit with verify and benchmark",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-004/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/**",
+    "operations/**"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8a5ab39dc7f92546c7dc7b93698c51edd456c17d",
+    "targetBranch": "main",
+    "outcome": "Every willset audit record carries a sha256 hash-chain link computed in the inserting statement, history is append-only even for connections without the SQL authorizer, willset verify recomputes the chain and replays it against definitions and stored values (exit 1 on any problem), schema 1 databases are migrated with their history, and a before/after benchmark shows no storage regression.",
+    "nonGoals": [
+      "Signed or externally anchored audit receipts",
+      "Change the settings value model, revisions or transports",
+      "Silent migration of read-only opens"
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 45,
+    "budgets": {
+      "maxImplementationFiles": 6,
+      "maxAffectedComponents": 3,
+      "maxPublicInterfaceChanges": 2,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Schema 2 adds audit.event_hash = sha256 of the compact JSON array [previous hash hex, at, uid, target, key, old_json, new_json, revision]. The settings view triggers and define() compute it in the same INSERT, so no extra page is written per commit (measured 2.23 vs 2.21 WAL frames per set). BEFORE triggers reject UPDATE, DELETE and unlinked inserts on audit. Store.verify() and the CLI verify command recompute the chain and replay revisions against definitions and stored_values. A writable open of a schema 1 database links existing records in one transaction.",
+      "components": [
+        {
+          "name": "settings-store",
+          "paths": [
+            "operations/willset/store.py",
+            "operations/willset/chain.sql",
+            "operations/willset/cli.py",
+            "operations/tests/test_audit_chain.py"
+          ]
+        },
+        {
+          "name": "benchmarks",
+          "paths": [
+            "operations/benchmarks/integrity.py"
+          ]
+        },
+        {
+          "name": "docs",
+          "paths": [
+            "docs/information/willset.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "CLI: new verify command (exit 1 on integrity problems)",
+        "Store.verify() and schema version 2"
+      ],
+      "dataChanges": [
+        "audit.event_hash column and append-only triggers; schema 1 -> 2 migration on writable open"
+      ],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Close the PR. After publication, schema 2 databases stay readable by this code only; revert with a ticket that keeps the column and drops the triggers."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -m pytest -q operations/tests"
+        ],
+        "evidence": "operations/tests/test_audit_chain.py"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python3 operations/benchmarks/integrity.py --side before=<main>/operations --side after=operations --rounds 3 --n 100 --check"
+        ],
+        "evidence": "docs/information/willset.md"
+      },
+      {
+        "criterion": "AC-04",
+        "commands": [
+          "./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-004/README.md"
+      }
+    ]
+  }
+}
