@@ -62,6 +62,12 @@ def measure(source, n, directory):
     return result
 
 
+def _run_worker(directory, source, n):
+    output = subprocess.run([sys.executable, "-I", "-B", __file__, "--dir", directory, "--side", "x=y", "--worker", source, str(n)],
+                            check=True, capture_output=True, text=True).stdout
+    return json.loads(output)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--side", action="append", required=True, help="name=path/to/operations")
@@ -79,9 +85,7 @@ def main():
     runs = {name: [] for name in sides}
     for _ in range(args.rounds):
         for name, source in sides.items():
-            output = subprocess.run([sys.executable, "-I", "-B", __file__, "--dir", args.dir, "--side", "x=y", "--worker", source, str(args.n)],
-                                    check=True, capture_output=True, text=True).stdout
-            runs[name].append(json.loads(output))
+            runs[name].append(_run_worker(args.dir, source, args.n))
     report = {}
     for name, results in runs.items():
         report[name] = {op: {metric: statistics.median(r[op][metric] for r in results) for metric in results[0][op]}

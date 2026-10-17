@@ -66,20 +66,27 @@ class Store:
         self.connection = sqlite3.connect(f"file:{quote(str(self.path))}?mode={'ro' if readonly else 'rw'}", uri=True, timeout=5)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys=ON")
-        self.connection.execute("PRAGMA synchronous=FULL")
-        self.connection.create_function("actor_uid", 0, lambda: self.uid)
-        self.connection.create_function("require_admin", 0, self.require_admin)
-        self.connection.create_function("validate_value", 2, self.validate_value)
-        self.connection.create_function("validate_target", 1, target_ok)
-        self.connection.create_function("audit_hash", 8, audit_hash, deterministic=True)
-        if create:
-            self.connection.executescript(Path(__file__).with_name("schema.sql").read_text())
-        version = self.connection.execute("PRAGMA user_version").fetchone()[0]
-        if version == 1 and not readonly:
-            self.migrate_chain()
-        elif version not in (1, 2):
-            self.close()
-            raise ContractError("WSET-SCHEMA: unsupported database version")
+        try:
+            self.connection.execute("PRAGMA synchronous=FULL")
+            self.connection.create_function("actor_uid", 0, lambda: self.uid)
+            self.connection.create_function("require_admin", 0, self.require_admin)
+            self.connection.create_function("validate_value", 2, self.validate_value)
+            self.connection.create_function("validate_target", 1, target_ok)
+            self.connection.create_function("audit_hash", 8, audit_hash, deterministic=True)
+            if create:
+                self.connection.executescript(Path(__file__).with_name("schema.sql").read_text())
+            version = self.connection.execute("PRAGMA user_version").fetchone()[0]
+            if version == 1 and not readonly:
+                self.migrate_chain()
+            elif version not in (1, 2):
+                self.close()
+                raise ContractError("WSET-SCHEMA: unsupported database version")
+        finally:
+            if self.readonly:
+                self.connection.execute("PRAGMA synchronous=NORMAL")
+
+    def _exec_ddl(self, statement):
+        self.connection.execute(statement)
 
     def migrate_chain(self):
         """Schema 1 -> 2: hash-chain the existing audit history, then make it append-only."""
@@ -96,11 +103,14 @@ class Store:
                 return  # another process migrated first
             self.connection.execute(add_column)
             previous = None
-            for row in self.connection.execute("SELECT * FROM audit ORDER BY sequence").fetchall():
+            audit_rows = self.connection.execute("SELECT * FROM audit ORDER BY sequence").fetchall()
+            updates = []
+            for row in audit_rows:
                 previous = audit_hash(previous, *tuple(row)[1:8])
-                self.connection.execute("UPDATE audit SET event_hash=? WHERE sequence=?", (previous, row[0]))
+                updates.append((previous, row[0]))
+            self.connection.executemany("UPDATE audit SET event_hash=? WHERE sequence=?", updates)
             for statement in statements:
-                self.connection.execute(statement)
+                self._exec_ddl(statement)
 
     def close(self):
         self.connection.close()
@@ -204,7 +214,10 @@ class Store:
             return {"ok": False, "records": 0, "head": None,
                     "problems": ["WSET-AUDIT-CHAIN: schema 1 has no audit chain; open the database writable once to migrate"]}
         previous, records, latest, defined = None, 0, {}, {}
-        for row in self.connection.execute("SELECT * FROM audit ORDER BY sequence"):
+        audit_rows = self.connection.execute("SELECT * FROM audit ORDER BY sequence").fetchall()
+        definition_rows = self.connection.execute("SELECT * FROM definitions").fetchall()
+        stored_rows = self.connection.execute("SELECT * FROM stored_values").fetchall()
+        for row in audit_rows:
             records += 1
             sequence, target, key, old_json, new_json, revision, link = (row["sequence"], row["target"], row["key"],
                                                                          row["old_json"], row["new_json"], row["revision"], row["event_hash"])
@@ -220,12 +233,12 @@ class Store:
             if revision != (before[1] + 1 if before else 1) or old_json != (before[0] if before else None):
                 problems.append(f"WSET-AUDIT-REPLAY: sequence {sequence} does not follow revision {before[1] if before else 0} of {target} {key}")
             latest[(target, key)] = (new_json, revision)
-        for row in self.connection.execute("SELECT * FROM definitions"):
+        for row in definition_rows:
             expected = {"type": row["kind"], "default": json.loads(row["default_json"]), "description": row["description"]}
             if defined.pop(row["key"], None) != expected:
                 problems.append(f"WSET-AUDIT-REPLAY: definition {row['key']} differs from its audit record")
         problems += [f"WSET-AUDIT-REPLAY: audited definition {key} is missing" for key in defined]
-        for row in self.connection.execute("SELECT * FROM stored_values"):
+        for row in stored_rows:
             if latest.pop((row["target"], row["key"]), None) != (row["value_json"], row["revision"]):
                 problems.append(f"WSET-AUDIT-REPLAY: value {row['target']} {row['key']} differs from its history")
         problems += [f"WSET-AUDIT-REPLAY: audited value {target} {key} is missing" for target, key in latest]
