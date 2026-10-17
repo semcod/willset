@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-006",
+  "summary": "Fix PERF-AUDIT findings in store and benchmark runner",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-006/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/benchmarks/integrity.py",
+    "operations/willset/store.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "682230806e13749b0dfe2a49abd3935db5d6337f",
+    "targetBranch": "main",
+    "outcome": "Eliminate AST performance audit findings in operations/willset/store.py and operations/benchmarks/integrity.py and adopt Wellmanifest standard packs.",
+    "nonGoals": [
+      "Alter settings schema or wire protocol",
+      "Change benchmark statistical thresholds"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Pre-fetch SQLite query rows before loops and batch hash-chain updates with executemany in Store.migrate_chain and Store.verify; guard PRAGMA synchronous=NORMAL in a finally block for read-only connections; extract worker subprocess invocation in operations/benchmarks/integrity.py.",
+      "components": [
+        {
+          "name": "settings-store",
+          "paths": [
+            "operations/willset/store.py"
+          ]
+        },
+        {
+          "name": "benchmarks",
+          "paths": [
+            "operations/benchmarks/integrity.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert commit on ticket branch."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 .governance/standard_pack_check.py --root ."
+        ],
+        "evidence": "project/ticket-006/README.md"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=operations python3 -m pytest -q operations/tests"
+        ],
+        "evidence": "operations/tests/test_settings.py"
+      }
+    ]
+  }
+}
