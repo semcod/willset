@@ -9,6 +9,9 @@ description = "Typed SQLite settings with authenticated CLI, SQL and URI transpo
 requires-python = ">=3.11"
 license = "MIT"
 
+[project.optional-dependencies]
+urtlog = ["uritime-urtlog>=0.3.0"]
+
 [project.scripts]
 willset = "willset.cli:main"
 

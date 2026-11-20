@@ -1,0 +1,85 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-008",
+  "summary": "Optional uritime-urtlog bridge and extra for willset URN settings audit",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-008/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "pyproject.toml",
+    "operations/willset/urtlog_bridge.py",
+    "operations/willset/store.py",
+    "operations/tests/test_urtlog_bridge.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "c0c3f2550157c90f7afcf92b8b08917e056a6dbc",
+    "targetBranch": "main",
+    "outcome": "Add strictly opt-in uritime-urtlog bridge for Willset URN settings mutations/definitions and declare optional urtlog extra in pyproject.toml with zero mandatory dependencies.",
+    "nonGoals": [
+      "Adding mandatory runtime dependencies to [project].dependencies",
+      "Logging raw setting values or secret-ref contents into urtlog",
+      "Modifying SQLite audit hash chain semantics"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Hook Store.define() and Store.set() fail-open after commit via lazy importlib loading when URTLOG_STATE_DIR is set, indexing target URNs and the canonical willman://operation/willset.settings/v1 URI into UnifiedRegistry without logging raw values.",
+      "components": [
+        {
+          "name": "willset-bridge",
+          "paths": [
+            "operations/willset/urtlog_bridge.py",
+            "operations/willset/store.py",
+            "operations/tests/test_urtlog_bridge.py"
+          ]
+        },
+        {
+          "name": "packaging",
+          "paths": [
+            "pyproject.toml"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Remove operations/willset/urtlog_bridge.py, its hooks in store.py, operations/tests/test_urtlog_bridge.py, and the optional urtlog extra in pyproject.toml."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q operations/tests",
+          "./project/governance-check.sh --base origin/main"
+        ],
+        "evidence": "Verified full pytest suite without and with live uritime-urtlog plus GOV-PASS."
+      }
+    ]
+  }
+}
