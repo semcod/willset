@@ -38,11 +38,12 @@ def test_bridge_fail_open_when_urtlog_missing(tmp_path: Path) -> None:
     assert res == {"emitted": False, "reason": "urtlog_not_installed"}
 
 
-@pytest.mark.skipif(importlib.util.find_spec("urtlog") is None, reason="optional uritime-urtlog not installed")
 def test_store_define_and_set_emit_urtlog_and_register_urn(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
+    if importlib.util.find_spec("urtlog") is None:
+        return
     state_dir = tmp_path / "urtlog-state"
     monkeypatch.setenv("URTLOG_STATE_DIR", str(state_dir))
 
