@@ -153,6 +153,12 @@ class Store:
             self.validate_value(key, encode(default))
             self.connection.execute(DEFINITION_AUDIT,(REGISTRY,key,
                                      encode({"type":kind,"default":default,"description":description})))
+        try:
+            from .urtlog_bridge import maybe_emit_definition
+
+            maybe_emit_definition(key, kind, description)
+        except Exception:
+            pass
         return {"key":key,"type":kind,"default":default,"description":description}
 
     def get(self, target, key):
@@ -181,6 +187,17 @@ class Store:
                     raise ContractError("WSET-REVISION: stale revision")
                 self.connection.execute("UPDATE settings SET value_json=?,expected_revision=? WHERE target=? AND key=?",(payload,expected_revision,target,key))
             result = self.get(target,key)
+        try:
+            from .urtlog_bridge import maybe_emit_setting_mutation
+
+            maybe_emit_setting_mutation(
+                target,
+                key,
+                int(result["revision"]),
+                value_type=type(value).__name__,
+            )
+        except Exception:
+            pass
         return result
 
     def sql(self, statement, params=(), *, write=False):
