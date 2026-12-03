@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 license = "MIT"
 
 [project.optional-dependencies]
-urtlog = ["uritime-urtlog>=0.3.0"]
+urtlog = ["uritime-urtlog>=0.4.2"]
 
 [project.scripts]
 willset = "willset.cli:main"
