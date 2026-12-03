@@ -13,3 +13,8 @@
 *.egg
 build/
 dist/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.goal_test_report.xml
