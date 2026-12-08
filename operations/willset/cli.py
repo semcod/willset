@@ -6,13 +6,15 @@ from pathlib import Path
 import sqlite3
 import signal
 import sys
+from . import __version__
 from .nl import compile_text
 from .protocol import invoke, serve, stream
 from .store import Store, encode
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(description="Typed SQLite settings. Values are desired configuration, not host execution.")
+    parser=argparse.ArgumentParser(prog="willset",description="Typed SQLite settings. Values are desired configuration, not host execution.")
+    parser.add_argument("-V","--version",action="version",version=f"willset {__version__}")
     parser.add_argument("--db",type=Path,default=Path(os.environ.get("WILLSET_DB",str(Path.home()/'.local/share/willset/settings.sqlite'))))
     sub=parser.add_subparsers(dest="command",required=True)
     sub.add_parser("init")

@@ -1,0 +1,77 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-013",
+  "summary": "Expose --version flag in willset CLI (#10)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-013/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/tests/test_cli_version.py",
+    "operations/willset/cli.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "08b2e558c7513d75af36b233d5238bd714b0f071",
+    "targetBranch": "main",
+    "outcome": "Expose --version and -V flags on willset CLI using willset.__version__, with unit tests.",
+    "nonGoals": [
+      "Change SQLite storage schema or IPC protocol",
+      "Add runtime dependencies"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 5,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add -V / --version argparse action importing __version__ from willset in operations/willset/cli.py and cover with unit tests.",
+      "components": [
+        {
+          "name": "willset-cli",
+          "paths": [
+            "operations/willset/cli.py",
+            "operations/tests/test_cli_version.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "willset --version / -V CLI flag"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert commit on ticket/013-expose-version-flag-in-willset-cli-10."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Full willset pytest suite and governance checks pass inside ticket-013 worktree."
+      }
+    ]
+  }
+}
