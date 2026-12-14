@@ -1,0 +1,4 @@
+# wellmanifest.registry/toon@1 projection=WILLSET_READONLY_V1 schema=wellmanifest.mcp/registry/v1
+entries[2]{id,uri,source_kind,effects}:
+  system.ping,proc://willset/system.ping/v1,uri-function,pure
+  willset.get,proc://willset/willset.get/v1,uri-function,pure
