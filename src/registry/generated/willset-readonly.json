@@ -1,0 +1,46 @@
+{
+  "authority": "catalog_only_no_execution_grant",
+  "entries": [
+    {
+      "content_sha256": "sha256:3a4bbe1b3c4d4f370f7d16197566425ca3904846f119a3093c0db875a81b6289",
+      "desc": "",
+      "effects": [
+        "pure"
+      ],
+      "id": "system.ping",
+      "name": "system.ping",
+      "source_id": "WILLSET_PROCS",
+      "source_kind": "uri-function",
+      "source_path": "operations/dockuri.json",
+      "tags": [
+        "surface:readonly"
+      ],
+      "uri": "proc://willset/system.ping/v1"
+    },
+    {
+      "content_sha256": "sha256:3a4bbe1b3c4d4f370f7d16197566425ca3904846f119a3093c0db875a81b6289",
+      "desc": "",
+      "effects": [
+        "pure"
+      ],
+      "id": "willset.get",
+      "name": "willset.get",
+      "source_id": "WILLSET_PROCS",
+      "source_kind": "uri-function",
+      "source_path": "operations/dockuri.json",
+      "tags": [
+        "surface:readonly"
+      ],
+      "uri": "proc://willset/willset.get/v1"
+    }
+  ],
+  "entry_count": 2,
+  "generated_by": "wellmanifest-registry/0.1.0",
+  "grants_execution_authority": false,
+  "projection_id": "WILLSET_READONLY_V1",
+  "schema": "wellmanifest.registry/projection/v1",
+  "source_dsl": "src/registry/willset.registry.policy",
+  "spec_sha256": "sha256:67cb6061d9b6555e89c547103f6ad42dbf1e832a380aef13007443bf756dc92e",
+  "target_schema": "wellmanifest.mcp/registry/v1",
+  "ttl": null
+}

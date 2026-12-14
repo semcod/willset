@@ -1,0 +1,52 @@
+DOCUMENT WILLSET_DOCKURI_REGISTRY
+VERSION 1
+LANGUAGE EN
+MODE STRICT
+PURPOSE "Declarative Policy DSL v1.1 compilation partitioning semcod/willset dockuri procedures"
+POLICY "wellmanifest.registry/policy/v1"
+
+ALLOWED_READ_EFFECTS = ["pure", "read"]
+
+SOURCE WILLSET_PROCS
+  KIND = "uri-function"
+  ADAPTER = "dockuri-manifest@v2"
+  ROOTS = ["operations/dockuri.json"]
+  SYMLINKS = "forbid"
+  PIN_MODE = "content-sha256"
+END
+
+PROJECTION WILLSET_READONLY_V1
+  SCHEMA = "wellmanifest.mcp/registry/v1"
+  FORMAT = "repo-json@1"
+  OUTPUT = "src/registry/generated/willset-readonly.json"
+  ALSO_EMIT = ["toon@1"]
+  HASHES = ["artifactSha256", "semanticSha256"]
+  SORT_BY = ["uri"]
+END
+
+PROJECTION WILLSET_MUTATING_V1
+  SCHEMA = "wellmanifest.poa/gated-registry/v1"
+  FORMAT = "repo-json@1"
+  OUTPUT = "src/registry/generated/willset-mutating.json"
+  HASHES = ["artifactSha256", "semanticSha256"]
+  SORT_BY = ["uri"]
+END
+
+RULE WILLSET-SEC-001 TYPE FORBIDDEN
+WHEN ENTRY.HAS_SECRET_LITERAL = TRUE OR ENTRY.IS_SYMLINK = TRUE
+FORBID INCLUDE
+DO RECORD REASON = "SECRET_OR_SYMLINK_FORBIDDEN"
+
+RULE WILLSET-RO-001 TYPE REQUIRED
+WHEN ENTRY.HAS_SECRET_LITERAL = FALSE AND ENTRY.IS_SYMLINK = FALSE AND ENTRY.EFFECTS SUBSET ALLOWED_READ_EFFECTS
+DO INCLUDE TARGET = WILLSET_READONLY_V1 TAG = "surface:readonly"
+
+RULE WILLSET-RW-001 TYPE REQUIRED
+WHEN ENTRY.HAS_SECRET_LITERAL = FALSE AND ENTRY.IS_SYMLINK = FALSE AND "write" IN ENTRY.EFFECTS
+FORBID INCLUDE TARGET = WILLSET_READONLY_V1
+DO INCLUDE TARGET = WILLSET_MUTATING_V1 TAG = "surface:mutating"
+
+ASSERT UNIQUE(WILLSET_READONLY_V1, "uri")
+ASSERT UNIQUE(WILLSET_MUTATING_V1, "uri")
+ASSERT COUNT(WILLSET_READONLY_V1) >= 1
+ASSERT COUNT(WILLSET_MUTATING_V1) >= 1

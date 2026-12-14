@@ -1,0 +1,16 @@
+{
+  "artifactSha256": "sha256:7cc870230bba450b0ac6d13c1379efcca322d4c519f2f5c4da23804acf6bc707",
+  "entryCount": 2,
+  "generator": {
+    "name": "wellmanifest-registry",
+    "version": "0.1.0"
+  },
+  "projectionId": "WILLSET_MUTATING_V1",
+  "schema": "wellmanifest.registry/sidecar/v1",
+  "semanticSha256": "sha256:70b0f04c40ac667524e2350f926754d5caeab636137c55d02d67071c7193e951",
+  "source": "src/registry/willset.registry.policy",
+  "specSha256": "sha256:67cb6061d9b6555e89c547103f6ad42dbf1e832a380aef13007443bf756dc92e",
+  "target": "src/registry/generated/willset-mutating.json",
+  "targetFormat": "repo-json@1",
+  "targetSchema": "wellmanifest.poa/gated-registry/v1"
+}
