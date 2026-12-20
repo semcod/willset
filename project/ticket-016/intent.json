@@ -1,0 +1,89 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-016",
+  "summary": "Add optional read-only ApiFit CLI preview profile for willset",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-016/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/tests/apifit/requirements.txt",
+    "operations/tests/test_apifit_ask.py",
+    "operations/willset/apifit_ask.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "f64d4681008c6c035ec45b50cf8ccd4ef9045372",
+    "targetBranch": "main",
+    "outcome": "Expose an optional pure-stdlib read-only ApiFit CLI preview module and tests for willset without modifying store, SQLite, or CLI mutation behavior.",
+    "nonGoals": [
+      "Do not expose mutating commands (init, define, set, sql, invoke, worker, task, serve) or execute subprocesses."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Pure stdlib registry, fail-closed optional apifit.ask loader, and strict argv allowlist validation isolated in operations/willset/apifit_ask.py.",
+      "components": [
+        {
+          "name": "apifit-cli-preview",
+          "paths": [
+            "operations/willset/apifit_ask.py"
+          ]
+        },
+        {
+          "name": "apifit-tests",
+          "paths": [
+            "operations/tests/apifit/requirements.txt",
+            "operations/tests/test_apifit_ask.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "willset.apifit_ask"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the commit; existing willset runtime, CLI, SQLite store, and audit behavior are untouched."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONPATH=.:operations python3 -m pytest -q -p no:cacheprovider -p no:wellmanifest_governance operations/tests/test_apifit_ask.py"
+        ],
+        "evidence": "Read-only registry, fail-closed missing dependency, tampered argv rejection, and optional live compilation pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh --base origin/main --head HEAD"
+        ],
+        "evidence": "Scoped governance and delivery checks pass with zero errors."
+      }
+    ]
+  }
+}
