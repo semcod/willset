@@ -1,0 +1,82 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-017",
+  "summary": "Stop the settings server on every SIGTERM",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-017/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/tests/test_settings.py",
+    "operations/willset/protocol.py",
+    "operations/willset/cli.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "77663a6f3397063c3181faf95c95396e9620ff02",
+    "targetBranch": "main",
+    "outcome": "willset serve stops on every SIGTERM.",
+    "nonGoals": [
+      "Change the protocol or the access rules"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Record the stop request in the signal handler and bound the wait for a connection.",
+      "components": [
+        {
+          "name": "settings-server",
+          "paths": [
+            "operations/willset/cli.py",
+            "operations/willset/protocol.py",
+            "operations/tests/test_settings.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -m pytest -q operations/tests/test_settings.py"
+        ],
+        "evidence": "A test drops the exception and the server still stops."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -m pytest -q operations/tests/test_settings.py"
+        ],
+        "evidence": "The existing server test and the repeated stop measurement."
+      }
+    ]
+  }
+}

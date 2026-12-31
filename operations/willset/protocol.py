@@ -87,8 +87,16 @@ def stream(store, reader, writer):
         writer.write(encode(frame(store,request))+"\n");writer.flush()
 
 
-def serve(store, path):
-    """Private Linux UDS: peer UID, never caller-supplied ctx, grants access."""
+ACCEPT_SECONDS = 0.5
+
+
+def serve(store, path, stopping=()):
+    """Private Linux UDS: peer UID, never caller-supplied ctx, grants access.
+
+    A signal handler adds an item to ``stopping`` before it raises. Python drops
+    an exception raised while it closes a connection's files, and a signal can
+    arrive just before accept() blocks; the item still ends the loop.
+    """
     path=Path(path).absolute()
     if not hasattr(socket,"SO_PEERCRED"):
         raise ContractError("WSET-AUTH: peer credentials unavailable")
@@ -108,8 +116,12 @@ def serve(store, path):
         os.chmod(path,0o600)
         inode=path.stat().st_ino
         listener.listen(16)
-        while True:
-            connection,_=listener.accept()
+        listener.settimeout(ACCEPT_SECONDS)
+        while not stopping:
+            try:
+                connection,_=listener.accept()
+            except TimeoutError:
+                continue
             with connection:
                 connection.settimeout(5)
                 _,uid,_=struct.unpack("3i",connection.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
@@ -124,6 +136,7 @@ def serve(store, path):
                     continue
                 finally:
                     store.uid=previous_uid
+        raise KeyboardInterrupt()
     finally:
         listener.close()
         if bound and inode is not None and path.exists() and path.stat().st_ino==inode:

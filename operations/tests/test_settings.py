@@ -150,6 +150,23 @@ def test_cli_and_private_uds_worker(store,tmp_path):
     assert not sock.exists()
 
 
+def test_server_stops_when_the_signal_exception_was_lost(store,tmp_path,monkeypatch):
+    import willset.protocol as protocol
+    directory=tmp_path/'run';directory.mkdir(mode=0o700);sock=directory/'s.sock'
+    monkeypatch.setattr(protocol,'ACCEPT_SECONDS',.01)
+    stopping=[];waits=[]
+    class Listener(socket.socket):
+        def accept(self):
+            assert self.gettimeout()==.01
+            waits.append(1)
+            assert len(waits)<=3,'the server ignored the stop request'
+            if len(waits)==3:stopping.append(True)  # the handler ran, its exception was dropped
+            return super().accept()
+    monkeypatch.setattr(protocol.socket,'socket',Listener)
+    with pytest.raises(KeyboardInterrupt):protocol.serve(store,sock,stopping)
+    assert len(waits)==3 and not sock.exists()
+
+
 def test_taskand_process_exit_contract(store):
     command=[sys.executable,'-m','willset.cli','--db',str(store.path),'task']
     uri='willset://settings/get?'+urlencode({'target':TARGET,'key':'chrome.restore_tabs'})
