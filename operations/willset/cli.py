@@ -55,10 +55,12 @@ def main(argv=None):
             result={"ok":True,"result":invoke(store,request['uri'])}
         elif args.command=="worker":stream(store,sys.stdin,sys.stdout);return 0
         elif args.command=="serve":
+            stopping=[]
             def interrupt(*_):
+                stopping.append(True)
                 raise KeyboardInterrupt()
             signal.signal(signal.SIGTERM,interrupt)
-            serve(store,args.socket);return 0
+            serve(store,args.socket,stopping);return 0
         print(encode(result));return 0
     except (ValueError,TypeError,KeyError,PermissionError,sqlite3.Error) as exc:
         print(encode({"ok":False,"error":str(exc)}),file=sys.stderr);return 2
